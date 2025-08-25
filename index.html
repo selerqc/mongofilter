@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mongoose / MongoDB Filter Operators — Cheat Sheet</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #0f172a;
+      --muted: #9db2ce;
+      --text: #e6eefc;
+      --accent: #7cafff;
+      --accent-2: #9effc2;
+      --border: #21304a;
+      --code-bg: #0b1020;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: linear-gradient(180deg, var(--bg), #0b132a 60%);
+      color: var(--text);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: saturate(1.1) blur(8px);
+      background: color-mix(in srgb, var(--panel) 90%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px; padding: 12px 0;
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 12px;
+      background: radial-gradient(120% 120% at 0% 0%, var(--accent-2), var(--accent));
+      box-shadow: 0 6px 24px rgba(124,175,255,.25), inset 0 0 20px rgba(158,255,194,.25);
+    }
+    h1 { font-size: clamp(1.6rem, 1rem + 2.5vw, 2.4rem); margin: 0; }
+    .muted { color: var(--muted); }
+
+    .grid {
+      display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr);
+      margin-top: 20px;
+    }
+    .card {
+      grid-column: 1/-1;
+      background: color-mix(in srgb, var(--panel) 96%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+      box-shadow: 0 6px 24px rgba(2,12,33,.3);
+    }
+    @media (min-width: 900px) {
+      .span-6 { grid-column: span 6; }
+      .span-4 { grid-column: span 4; }
+    }
+
+    h2 { margin: 6px 0 14px; font-size: 1.2rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-weight: 600; color: var(--muted); }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 14px; border-radius: 12px; overflow: auto;
+      position: relative; line-height: 1.45;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      background: linear-gradient(180deg, #1b2a48, #132033);
+      border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 12px; cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .kbd { font-size: .85em; border: 1px solid var(--border); padding: 2px 6px; border-radius: 6px; background: #0b162b; }
+
+    .search {
+      display: flex; gap: 10px; align-items: center; margin-top: 10px;
+    }
+    .search input {
+      width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: #0b162b; color: var(--text);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: #0c1b33; color: var(--muted); font-size: .9em;
+    }
+    .footer { color: var(--muted); text-align: center; margin: 40px 0 10px; font-size: .9em; }
+
+    .copy { position: absolute; top: 10px; right: 10px; }
+    mark { background: #334155; color: #dbeafe; border-radius: 4px; padding: 0 3px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Mongoose / MongoDB Filter Operators <span class="muted">Cheat Sheet</span></h1>
+        <div class="muted">Quick reference for common query operators and patterns in Mongoose.</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card" id="quick-tools">
+      <div class="btn-row">
+        <button class="btn" data-copy="#example-find">Copy: Basic .find()</button>
+        <button class="btn" data-copy="#example-advanced">Copy: Combined Query</button>
+        <button class="btn" data-copy="#example-agg">Copy: Aggregation</button>
+        <span class="pill">Tip: Press <span class="kbd">Ctrl</span> + <span class="kbd">F</span> to search</span>
+      </div>
+      <div class="search">
+        <input id="filterSearch" placeholder="Filter operators… e.g. $gte, $in, regex, pagination" />
+      </div>
+    </section>
+
+    <section class="grid" id="operators">
+      <!-- Comparison Operators -->
+      <article class="card span-6" data-keywords="$eq $ne $gt $gte $lt $lte $in $nin comparison equal greater less in not">
+        <h2>1) Comparison Operators</h2>
+        <table>
+          <thead>
+            <tr><th style="width:140px">Operator</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>$eq</code></td><td>Equal to</td><td><code>{ age: { $eq: 18 } }</code> → age = 18</td></tr>
+            <tr><td><code>$ne</code></td><td>Not equal</td><td><code>{ age: { $ne: 18 } }</code> → age ≠ 18</td></tr>
+            <tr><td><code>$gt</code></td><td>Greater than</td><td><code>{ age: { $gt: 18 } }</code> → age &gt; 18</td></tr>
+            <tr><td><code>$gte</code></td><td>Greater than or equal</td><td><code>{ age: { $gte: 18 } }</code> → age ≥ 18</td></tr>
+            <tr><td><code>$lt</code></td><td>Less than</td><td><code>{ age: { $lt: 18 } }</code> → age &lt; 18</td></tr>
+            <tr><td><code>$lte</code></td><td>Less than or equal</td><td><code>{ age: { $lte: 18 } }</code> → age ≤ 18</td></tr>
+            <tr><td><code>$in</code></td><td>In array</td><td><code>{ role: { $in: ["doctor","nurse"] } }</code></td></tr>
+            <tr><td><code>$nin</code></td><td>Not in array</td><td><code>{ role: { $nin: ["admin"] } }</code></td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- Logical Operators -->
+      <article class="card span-6" data-keywords="$and $or $not $nor logical boolean and or not nor">
+        <h2>2) Logical Operators</h2>
+        <table>
+          <thead>
+            <tr><th style="width:140px">Operator</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>$and</code></td><td>AND condition</td><td><code>{ $and: [ { role: "doctor" }, { active: true } ] }</code></td></tr>
+            <tr><td><code>$or</code></td><td>OR condition</td><td><code>{ $or: [ { role: "doctor" }, { role: "nurse" } ] }</code></td></tr>
+            <tr><td><code>$not</code></td><td>Negates condition</td><td><code>{ age: { $not: { $gt: 60 } } }</code></td></tr>
+            <tr><td><code>$nor</code></td><td>Neither conditions</td><td><code>{ $nor: [ { role: "admin" }, { role: "superuser" } ] }</code></td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- Element Operators -->
+      <article class="card span-6" data-keywords="$exists $type element fields presence type check">
+        <h2>3) Element Operators</h2>
+        <table>
+          <thead>
+            <tr><th style="width:140px">Operator</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>$exists</code></td><td>Checks if field exists</td><td><code>{ phone: { $exists: true } }</code></td></tr>
+            <tr><td><code>$type</code></td><td>Match field by BSON type</td><td><code>{ age: { $type: "number" } }</code></td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- Array Operators -->
+      <article class="card span-6" data-keywords="$all $elemMatch $size array contains length element match">
+        <h2>4) Array Operators</h2>
+        <table>
+          <thead>
+            <tr><th style="width:140px">Operator</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>$all</code></td><td>Match all values</td><td><code>{ tags: { $all: ["health","school"] } }</code></td></tr>
+            <tr><td><code>$elemMatch</code></td><td>Match documents in array</td><td><code>{ grades: { $elemMatch: { subject: "Math", score: { $gte: 90 } } } }</code></td></tr>
+            <tr><td><code>$size</code></td><td>Match array length</td><td><code>{ tags: { $size: 3 } }</code></td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- Evaluation Operators -->
+      <article class="card span-6" data-keywords="$regex $expr evaluation pattern match string compare fields">
+        <h2>5) Evaluation Operators</h2>
+        <table>
+          <thead>
+            <tr><th style="width:140px">Operator</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>$regex</code></td><td>Pattern match (string)</td><td><code>{ name: { $regex: "john", $options: "i" } }</code></td></tr>
+            <tr><td><code>$expr</code></td><td>Use aggregation expressions in query</td><td><code>{ $expr: { $gt: ["$score", "$age"] } }</code></td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- Projection & Shaping -->
+      <article class="card span-6" data-keywords="select projection sort limit skip pagination shape fields">
+        <h2>6) Projection &amp; Result Shaping</h2>
+        <pre id="example-select"><button class="btn copy" data-copy="#example-select">Copy</button><code>/** Only choose fields */
+User.find({}, "name email"); // return only name & email
+
+/** Sort results */
+User.find().sort({ createdAt: -1 }); // newest first
+
+/** Pagination */
+User.find().skip(10).limit(5);
+</code></pre>
+      </article>
+
+      <!-- Aggregation -->
+      <article class="card span-6" data-keywords="aggregation pipeline $match $group advanced">
+        <h2>7) Aggregation Filters</h2>
+        <pre id="example-agg"><button class="btn copy" data-copy="#example-agg">Copy</button><code>const result = await User.aggregate([
+  { $match: { age: { $gte: 18 } } },
+  { $group: { _id: "$role", total: { $sum: 1 } } }
+]);
+</code></pre>
+      </article>
+    </section>
+
+    <!-- Examples -->
+    <section class="grid" id="examples">
+      <article class="card span-6" data-keywords="find filter query basic equal">
+        <h2>Example: <code>.find()</code> Basics</h2>
+        <pre id="example-find"><button class="btn copy" data-copy="#example-find">Copy</button><code>// All doctors
+const doctors = await User.find({ role: "doctor" });
+
+// First by email
+const user = await User.findOne({ email: "test@example.com" });
+
+// By id
+const byId = await User.findById("64d9d84bf2c7b8d4e21c0abc");
+
+// Chainable where
+const adults = await User.where("age").gte(18).lte(60);
+</code></pre>
+      </article>
+
+      <article class="card span-6" data-keywords="combined query and or in range select sort pagination complex">
+        <h2>Example: Combined Query</h2>
+        <pre id="example-advanced"><button class="btn copy" data-copy="#example-advanced">Copy</button><code>// Doctors or nurses, active, age 25–50, show name & email, newest first
+const users = await User.find({
+  $and: [
+    { role: { $in: ["doctor", "nurse"] } },
+    { active: true },
+    { age: { $gte: 25, $lte: 50 } }
+  ]
+}).select("name email").sort({ createdAt: -1 });
+</code></pre>
+      </article>
+    </section>
+
+    <section class="card" id="tips">
+      <h2>Pro Tips</h2>
+      <ul>
+        <li>Objects combine conditions with <code>AND</code> by default: <code>{ role: "doctor", active: true }</code>.</li>
+        <li>Prefer <code>$in</code> / <code>$nin</code> for multi-value filters instead of multiple <code>$or</code> branches.</li>
+        <li>Use indexes on frequently filtered fields (e.g., <code>role</code>, <code>active</code>, <code>createdAt</code>) for big collections.</li>
+        <li>Use <code>.lean()</code> on read-heavy queries to return plain JS objects for speed when you don't need Mongoose docs.</li>
+        <li>Wrap pagination in a utility that handles <code>page</code>, <code>limit</code>, <code>sort</code>, and <code>select</code> safely.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      Built for quick copy-paste and everyday Mongoose work. Stay curious & build cool stuff ✨
+    </footer>
+  </main>
+
+  <script>
+    // Copy button logic
+    function copyFrom(selector) {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      const code = el.querySelector('code');
+      const text = code ? code.innerText : el.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = el.querySelector('.copy');
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => (btn.textContent = old), 1200);
+        }
+      });
+    }
+    document.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const sel = btn.getAttribute('data-copy');
+        copyFrom(sel);
+      });
+    });
+
+    // Live filter for sections
+    const search = document.getElementById('filterSearch');
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      document.querySelectorAll('#operators .card, #examples .card').forEach(card => {
+        const kw = (card.getAttribute('data-keywords') || '').toLowerCase();
+        const text = card.innerText.toLowerCase();
+        const match = !q || kw.includes(q) || text.includes(q);
+        card.style.display = match ? '' : 'none';
+      });
+    });
+  </script>
+</body>
+</html>
